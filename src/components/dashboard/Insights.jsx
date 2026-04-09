@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { useFinance } from '../../context/FinanceContext';
 import { TrendingUp, AlertCircle, Award } from 'lucide-react';
+import { motion } from 'framer-motion';
 
 export default function Insights() {
   const { transactions } = useFinance();
@@ -31,7 +32,12 @@ export default function Insights() {
   }, [transactions]);
 
   return (
-    <div className="bg-white rounded-xl shadow-sm border border-slate-100 p-6 flex flex-col gap-6">
+    <motion.div 
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.5, delay: 0.4 }}
+      className="bg-white rounded-xl shadow-sm border border-slate-100 p-6 flex flex-col gap-6"
+    >
       <h3 className="text-lg font-bold text-slate-800">Insights</h3>
       
       <div className="flex flex-col gap-4">
@@ -71,6 +77,6 @@ export default function Insights() {
           </div>
         </div>
       </div>
-    </div>
+    </motion.div>
   );
 }
