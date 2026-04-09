@@ -1,8 +1,9 @@
 import React, { useMemo } from 'react';
 import { useFinance } from '../../context/FinanceContext';
 import { CATEGORIES } from '../../mocks/transactions';
-import { Search, Filter, Plus, Edit2, ArrowDownCircle, ArrowUpCircle } from 'lucide-react';
+import { Search, Filter, Plus, Edit2, ArrowDownCircle, ArrowUpCircle, Download } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
+import { motion, AnimatePresence } from 'framer-motion';
 
 export default function TransactionList() {
   const { transactions, role, searchQuery, categoryFilter, setSearchQuery, setCategoryFilter } = useFinance();
@@ -16,8 +17,29 @@ export default function TransactionList() {
     });
   }, [transactions, searchQuery, categoryFilter]);
 
+  const exportToCSV = () => {
+    if (filteredTransactions.length === 0) return;
+    const headers = ['Date,Description,Category,Type,Amount'];
+    const csvRows = filteredTransactions.map(tx => 
+      `${format(parseISO(tx.date), 'yyyy-MM-dd')},"${tx.description}",${tx.category},${tx.type},${tx.amount}`
+    );
+    const csvContent = headers.concat(csvRows).join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `transactions_${format(new Date(), 'yyyy-MM-dd')}.csv`;
+    a.click();
+    window.URL.revokeObjectURL(url);
+  };
+
   return (
-    <div className="bg-white rounded-xl shadow-sm border border-slate-100 flex flex-col overflow-hidden">
+    <motion.div 
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.5, delay: 0.2 }}
+      className="bg-white rounded-xl shadow-sm border border-slate-100 flex flex-col overflow-hidden"
+    >
       
       {/* Header section with filters */}
       <div className="p-6 border-b border-slate-100 flex flex-col sm:flex-row gap-4 items-center justify-between">
@@ -50,6 +72,11 @@ export default function TransactionList() {
             </select>
           </div>
 
+          <button onClick={exportToCSV} className="flex items-center gap-2 bg-white border border-slate-200 text-slate-700 px-3 py-2 rounded-lg text-sm font-medium hover:bg-slate-50 transition duration-150">
+            <Download className="w-4 h-4" />
+            <span className="hidden sm:inline">Export</span>
+          </button>
+
           {role === 'admin' && (
             <button className="flex items-center gap-2 bg-primary text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 transition duration-150">
               <Plus className="w-4 h-4" />
@@ -79,9 +106,16 @@ export default function TransactionList() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {filteredTransactions.map(tx => (
-                <tr key={tx.id} className="hover:bg-slate-50/50 transition-colors">
-                  <td className="px-6 py-4">
+              <AnimatePresence>
+                {filteredTransactions.map((tx, idx) => (
+                  <motion.tr 
+                    key={tx.id} 
+                    initial={{ opacity: 0, x: -10 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: Math.min(idx * 0.05, 0.5) }}
+                    className="hover:bg-slate-50/50 transition-colors"
+                  >
+                    <td className="px-6 py-4">
                     <div className="flex items-center gap-3">
                       <div className={`p-2 rounded-full ${tx.type === 'income' ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600'}`}>
                         {tx.type === 'income' ? <ArrowUpCircle className="w-5 h-5"/> : <ArrowDownCircle className="w-5 h-5"/>}
@@ -107,12 +141,13 @@ export default function TransactionList() {
                       </button>
                     </td>
                   )}
-                </tr>
-              ))}
+                  </motion.tr>
+                ))}
+              </AnimatePresence>
             </tbody>
           </table>
         )}
       </div>
-    </div>
+    </motion.div>
   );
 }
