@@ -1,10 +1,23 @@
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, useContext, useState, useEffect } from 'react';
 import { MOCK_TRANSACTIONS } from '../mocks/transactions';
 
 const FinanceContext = createContext(null);
 
 export const FinanceProvider = ({ children }) => {
-  const [transactions, setTransactions] = useState(MOCK_TRANSACTIONS);
+  const [transactions, setTransactions] = useState(() => {
+    const saved = localStorage.getItem('finDashTransactions');
+    if (saved) {
+      try {
+        return JSON.parse(saved);
+      } catch (e) {}
+    }
+    return MOCK_TRANSACTIONS;
+  });
+  
+  useEffect(() => {
+    localStorage.setItem('finDashTransactions', JSON.stringify(transactions));
+  }, [transactions]);
+
   const [role, setRole] = useState('viewer'); // 'admin' or 'viewer'
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('All');
